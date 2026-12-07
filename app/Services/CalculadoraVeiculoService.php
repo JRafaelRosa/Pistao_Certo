@@ -42,7 +42,7 @@ class CalculadoraVeiculoService
         }
 
 
-        $media_km = $this->calculoKm($dados['km'] ?? 0, $anoModelo);
+        $media_km = $this->calculoKm($dados['km'] ?? null, $anoModelo);
         $detalhes['km'] = $media_km;
         $multiplicador += $media_km;
 
@@ -59,19 +59,19 @@ class CalculadoraVeiculoService
 
     }
 
-    private function calculoKm(int $km, int $anoModelo): float
+    private function calculoKm(?int $km, int $anoModelo): float
     {
-        $idade = max(1, (int)date('Y') - $anoModelo);
-        $media = $km / $idade;
-
         if($km === null){
             return 0.00;
         }
 
+        $idade = max(1, (int)date('Y') - $anoModelo);
+        $media = $km / $idade;
+
         if($media <= 8000){
             return 0.03;
         }
-        elseif($media > 8000 && $media < 15000){
+        elseif($media < 15000){
             return 0.00;
         }
         return -0.08;
