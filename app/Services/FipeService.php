@@ -30,8 +30,8 @@ class FipeService
 
     public function buscar(string $model, int $page = 1): array
     {
-        $chave = 'fipe_buscar_' . md5(strtolower(trim($model)));
         $page = max(1, $page);
+        $chave = 'fipe_buscar_' . md5(strtolower(trim($model))) . '_' . $page;
         $limit = 10;
 
         if (Cache::has($chave)) {
@@ -45,7 +45,7 @@ class FipeService
         ]);
 
         if(!$response->successful()) {
-            return [];
+            return ['items' => [], 'tem_proxima' => false];
         }
 
        $items = $response->json('data', []);

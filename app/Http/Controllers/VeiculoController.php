@@ -57,6 +57,6 @@ class VeiculoController extends Controller
         }
         $resultado = $this->calculadoraService->calcularVeiculo($veiculo['preco'],(int) $veiculo['ano'],$dados);
 
-        return view('veiculos.show', compact('resultado', 'veiculo'));
+        return view('veiculos.show', compact('resultado', 'veiculo', 'dados'));
     }
 }

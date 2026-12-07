@@ -83,11 +83,15 @@
             <li><strong>Valor Máximo:</strong> R$ {{ number_format($resultado['preco']['maximo'], 2, ',', '.') }}</li>
         </ul>
 
+        @php
+            $rotulos = ['estado' => 'Estado', 'km' => 'Km', 'leilao' => 'Leilão', 'acidente' => 'Acidente', 'documento' => 'Documentação'];
+        @endphp
+
         <h4>Detalhamento dos fatores</h4>
         <ul>
             @foreach ($resultado['detalhes'] as $fator => $impacto)
                 <li>
-                    {{ ucfirst($fator) }}: {{ $impacto > 0 ? '+' : '' }}{{ $impacto * 100 }}%
+                    {{ $rotulos[$fator] ?? ucfirst($fator) }}: {{ $impacto > 0 ? '+' : '' }}{{ round($impacto * 100, 2) }}%
                 </li>
             @endforeach
         </ul>
