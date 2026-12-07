@@ -1,59 +1,100 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Pistão Certo
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Avaliador de preço de veículos em **Laravel** que vai além do valor da tabela FIPE: o preço base é ajustado por intenção (compra ou venda), estado de conservação, quilometragem, histórico e documentação, para estimar uma faixa de preço mais próxima da realidade.
 
-## About Laravel
+O projeto é desenvolvido de forma incremental (*build in public*), priorizando a solidez do back-end e das regras de negócio antes da camada visual e do deploy.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Resultado da avaliação](docs/resultado.png)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Como funciona
 
-## Learning Laravel
+1. O usuário busca o veículo (ex.: "Civic 2020") e escolhe um dos resultados.
+2. Preenche um formulário com intenção, estado, quilometragem, passagem por leilão, histórico de sinistro e situação da documentação.
+3. O sistema aplica os ajustes sobre o preço FIPE e devolve um **valor mínimo, sugerido e máximo**, com o detalhamento de cada fator.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Principais funcionalidades e regras
 
-## Laravel Sponsors
+### 1. Integração e cache (`FipeService`)
+* Consulta de dados veiculares na API `fipex.com.br` com `Http::get()`.
+* **Cache de 24 horas** nas buscas e na consulta por ID, para evitar chamadas repetidas a uma API gratuita e deixar mais rápida a consulta de veículos comuns.
+* A chave do cache da busca considera o termo pesquisado **e a página**, então cada página da paginação é cacheada separadamente.
+* Paginação (`page` e `limit`) preservando a busca nas views Blade.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 2. Motor de avaliação (`CalculadoraVeiculoService`)
+* **Faixas por intenção** (percentual sobre a FIPE, antes dos ajustes):
 
-### Premium Partners
+  | Intenção | Mínimo | Sugerido | Máximo |
+    |----------|--------|----------|--------|
+  | Compra   | 80%    | 90%      | 100%   |
+  | Venda    | 90%    | 98%      | 105%   |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+* **Ajustes somados**, nunca porcentagem sobre porcentagem, para que o usuário entenda o preço final sem precisar fazer conta:
 
-## Contributing
+  | Fator | Ajuste |
+    |-------|--------|
+  | Estado: novo | +5% |
+  | Estado: conservado | 0% |
+  | Estado: usado | -3% |
+  | Estado: descuidado | -12% |
+  | Passagem por leilão | -15% |
+  | Histórico de sinistro / acidente | -15% |
+  | Documentação irregular | -15% |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+* **Quilometragem:** cálculo baseado na quilometragem anualizada. Quando o campo é deixado em branco, o fator não gera impacto adicional (0%).
+* **Trava de piso (45%):** o preço sugerido nunca fica abaixo de 45% da FIPE, para evitar distorções extremas quando vários ajustes negativos se acumulam.
+* O resultado mostra o **detalhamento de cada fator**, para que o usuário veja de onde saiu o ajuste total.
 
-## Code of Conduct
+### 3. Camada HTTP e interface (`VeiculoController` + Blade)
+* Controller com **injeção de dependência** dos serviços.
+* **Validação** das requisições do formulário.
+* O formulário mantém os valores enviados depois do cálculo.
+* Templates Blade com paginação que preserva os parâmetros de busca.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Como rodar
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+**Requisitos:** PHP, Composer e uma versão do Laravel compatível com o `composer.json` do projeto.
 
-## License
+```bash
+git clone https://github.com/JRafaelRosa/pistao-certo.git
+cd pistao-certo
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate   # necessário se o cache estiver configurado para usar o banco de dados
+
+php artisan serve
+```
+
+Depois é só abrir `http://127.0.0.1:8000/veiculos`.
+
+> A API Fipex é consultada diretamente, sem chave de acesso configurada no projeto.
+
+---
+
+## Próximos passos (roadmap)
+
+* [ ] **Veículos modificados:** formulário próprio em que o usuário informa as peças instaladas, o preço pago e a quilometragem de uso de cada uma. O valor de cada peça no cálculo leva em conta o desgaste pela quilometragem; quando o usuário não souber a quilometragem de uso, o sistema considera 50% do valor original. O resultado mostra três valores separados: veículo base, peças e veículo com as peças.
+* [ ] **Refinamento do formulário** de informações do veículo.
+* [ ] **Camada visual:** evolução da interface e da experiência de comparação lado a lado entre veículos.
+* [ ] **Deploy:** publicação de um ambiente de demonstração após a estabilização das regras.
+
+---
+
+## Stack
+
+* **Back-end:** PHP / Laravel
+* **Dados externos:** API `fipex.com.br` (com cache e paginação)
+* **Front-end:** Blade Templates
+
+---
+
+## Status
+
+Em desenvolvimento ativo. O núcleo back-end e as regras principais estão estruturados; as regras para veículos preparados e a camada visual estão em evolução.
