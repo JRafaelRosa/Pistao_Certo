@@ -4,7 +4,6 @@ Avaliador de preço de veículos em **Laravel** que vai além do valor da tabela
 
 O projeto é desenvolvido de forma incremental (*build in public*), priorizando a solidez do back-end e das regras de negócio antes da camada visual e do deploy.
 
-![Resultado da avaliação](docs/resultado.png)
 
 ---
 
